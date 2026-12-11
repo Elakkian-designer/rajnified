@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0c0e13">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Superstar">
+  <meta name="format-detection" content="telephone=no">
+  <title>SUPERSTAR — Rajini Card Battle</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png">
+  <link rel="stylesheet" href="./style.css">
+  <script>
+    window.__bip = null;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      window.__bip = e;
+      if (window.__onBipReady) window.__onBipReady(e);
+    });
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js').then(function(reg){
+          var hadController = !!navigator.serviceWorker.controller;
+          reg.addEventListener('updatefound', function(){
+            var nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', function(){
+              if (nw.state === 'installed' && hadController) {
+                var el = document.getElementById('toast');
+                if (el) {
+                  el.textContent = 'Update ready - tap to reload';
+                  el.hidden = false;
+                  el.style.cursor = 'pointer';
+                  el.onclick = function(){ location.reload(); };
+                }
+              }
+            });
+          });
+        }).catch(function(){});
+      });
+    }
+  </script>
+</head>
+<body class="has-nav">
+  <div id="net" hidden></div>
+  <div id="toast" hidden></div>
+  <div id="fx"></div>
+
+  <!-- Floating Chat Bubbles -->
+  <div id="chatOpp" class="cb cb-opp" hidden></div>
+  <div id="chatMe" class="cb cb-me" hidden></div>
+
+  <!-- HOME SCREEN -->
+  <main id="home" class="scr">
+    <!-- Top-Right Gaming Utility Icons: Rules (?) + Settings (Gear) -->
+    <nav class="top-utility" aria-label="Game utilities">
+      <button type="button" id="bHow" class="util-btn" aria-label="How to play" title="Rules">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </button>
+      <button type="button" id="bSettings" class="util-btn" aria-label="Settings" title="Settings">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      </button>
+    </nav>
+
+    <div class="home-shell">
+      <section class="home-hero">
+        <div class="brand">
+          <img src="./apple-touch-icon.png" alt="Superstar Emblem" class="logo">
+          <div class="kicker" data-i18n="kicker">ONLINE &amp; OFFLINE CARD DUEL</div>
+          <h1 data-i18n="title">SUPERSTAR</h1>
+          <div class="sub" data-i18n="sub">RAJINI CARD BATTLE</div>
+        </div>
+
+        <div class="career-card" id="careerCard">
+          <div class="career-head">
+            <span data-i18n="careerTitle">CAREER RECORD</span>
+            <span id="careerRate">0% Win Rate</span>
+          </div>
+          <div class="career-grid">
+            <div class="cstat"><b id="cWins">0</b><span>WINS</span></div>
+            <div class="cstat"><b id="cLoss">0</b><span>LOSSES</span></div>
+            <div class="cstat"><b id="cStreak">0</b><span>STREAK</span></div>
+            <div class="cstat"><b id="cCards">9/65</b><span>FILMS</span></div>
+          </div>
+          <div class="career-prog"><div id="careerBar" style="width:13%"></div></div>
+        </div>
+      </section>
+
+      <section class="home-actions">
+        <div class="panel">
+          <input id="name" maxlength="14" autocomplete="off" data-i18n-ph="namePh" placeholder="Your name">
+
+          <div class="seg-row" role="group" aria-label="Player count">
+            <button type="button" id="pCount2" class="seg-btn on" data-i18n="players2">2 Players (1v1)</button>
+            <button type="button" id="pCount4" class="seg-btn" data-i18n="players4">4 Players</button>
+          </div>
+
+          <select id="modeSel" aria-label="Match length">
+            <option value="20" data-i18n="mode20">Full match (20 cards)</option>
+            <option value="10" data-i18n="mode10">Quick match (10 cards)</option>
+            <option value="5" data-i18n="mode5">Best of 5</option>
+            <option value="3" data-i18n="mode3">Best of 3</option>
+          </select>
+
+          <select id="diffSel" aria-label="Computer difficulty">
+            <option value="easy" data-i18n="diffEasy">Easy computer</option>
+            <option value="normal" data-i18n="diffNormal" selected>Normal computer</option>
+            <option value="thalaivar" data-i18n="diffThalaivar">Thalaivar computer (hard)</option>
+          </select>
+
+          <button type="button" id="bSolo" class="solo" data-i18n="playCpu">Play vs Computer</button>
+
+          <div class="divider" data-i18n="orFriend">OR PLAY WITH FRIENDS</div>
+
+          <button type="button" id="bCreate" class="primary" data-i18n="createRoom">Create Room</button>
+
+          <div class="row">
+            <input id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" data-i18n-ph="codePh" placeholder="CODE">
+            <button type="button" id="bJoin" data-i18n="join">Join</button>
+          </div>
+        </div>
+
+        <button type="button" id="bPack" class="pack" hidden>
+          <svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8H7.5a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8Zm0 0h4.5a2.5 2.5 0 1 0 0-5C13 3 12 8 12 8Z"/></svg>
+          <span id="bPackTxt">Open Pack (1)</span>
+        </button>
+
+        <div class="row2">
+          <button type="button" id="bCol" class="alt" data-i18n="collection">Collection</button>
+          <button type="button" id="bAch" class="alt" data-i18n="achievements">Achievements</button>
+        </div>
+
+        <button type="button" id="bInstall" class="alt install" hidden>
+          <svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span id="bInstallTxt" data-i18n="installApp">Install App</span>
+        </button>
+
+        <div id="err"></div>
+        <div id="stats">Wins 0 · Losses 0 · Streak 0 · Cards 9/65</div>
+      </section>
+    </div>
+  </main>
+
+  <!-- LOBBY SCREEN -->
+  <section id="lobby" class="scr" hidden>
+    <h2 data-i18n="lobbyTitle">MATCH LOBBY</h2>
+    <div id="code">----</div>
+    <button type="button" id="bCopy" class="tiny" data-i18n="copyCode">Share Room Code</button>
+
+    <div class="panel players" id="lobbyPlayers">
+      <div id="p1" class="pl"></div>
+      <div id="p2" class="pl"></div>
+      <div id="p3" class="pl" hidden></div>
+      <div id="p4" class="pl" hidden></div>
+    </div>
+    <div id="lh"></div>
+
+    <button type="button" id="start" class="primary" data-i18n="startMatch" disabled>Start Match</button>
+    <div class="row2">
+      <button type="button" id="bChatLobby" class="alt" data-i18n="chat" disabled>Chat</button>
+      <button type="button" id="bLeave1" class="alt" data-i18n="leave">Leave</button>
+    </div>
+  </section>
+
+  <!-- BATTLE SCREEN -->
+  <section id="battle" class="scr" hidden>
+    <header class="hud">
+      <span class="pill" id="rd">1 / 20</span>
+      <span class="pill" id="turnTimer" hidden>20s</span>
+
+      <div class="scoreboard" id="scoreboard">
+        <span class="sb-me" id="meLbl" data-i18n="you">YOU</span>
+        <b id="scMe">0</b>
+        <span class="sb-sep">-</span>
+        <b id="scOpp">0</b>
+        <span class="sb-opp" id="oppLbl" data-i18n="opp">OPP</span>
+      </div>
+
+      <div class="scoreboard sb-4p" id="scoreboard4" hidden></div>
+
+      <div class="hud-acts">
+        <button type="button" id="bMute2" class="icon-btn" aria-label="Toggle sound">
+          <svg class="ic-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg class="ic-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button type="button" id="bHowBattle" class="icon-btn" aria-label="Rules">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+        <button type="button" id="bSettingsBattle" class="icon-btn" aria-label="Settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </button>
+        <button type="button" id="bChatBattle" class="icon-btn chat-btn" aria-label="Chat">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="chat-dot" hidden></span>
+        </button>
+        <button type="button" id="bLeave2" class="icon-btn danger" aria-label="Leave match">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="arena" class="arena">
+      <div id="opps" class="opps-zone">
+        <div id="opp" class="slot"></div>
+      </div>
+
+      <div class="mid">
+        <div id="banner"></div>
+        <div id="tie"></div>
+        <div id="abnote"></div>
+      </div>
+
+      <div class="me-zone">
+        <div id="mine" class="slot"></div>
+      </div>
+    </div>
+
+    <div class="controls-zone">
+      <div id="hint"></div>
+      <button type="button" id="betBtn" class="bet-btn" hidden></button>
+      <div class="row3">
+        <button type="button" data-s="power" data-i18n="power">POWER</button>
+        <button type="button" data-s="mass" data-i18n="mass">MASS</button>
+        <button type="button" data-s="style" data-i18n="style">STYLE</button>
+        <button type="button" data-s="punch" data-i18n="punch">PUNCH</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- END SCREEN -->
+  <section id="end" class="scr" hidden>
+    <div class="panel end-card">
+      <h1 id="eTitle">VICTORY</h1>
+      <div id="eInfo"></div>
+      <div id="eExtra" class="txt"></div>
+      <button type="button" id="ePack" class="pack" hidden>Pack Earned — Open Now</button>
+      <button type="button" id="bRe" class="primary" data-i18n="rematch">Play Again</button>
+      <button type="button" id="bShare" class="alt" data-i18n="share">Share Result</button>
+      <button type="button" id="bHome" class="alt" data-i18n="home">Home</button>
+      <div id="eWait"></div>
+    </div>
+  </section>
+
+  <!-- COLLECTION SCREEN -->
+  <section id="col" class="scr" hidden>
+    <div class="col-head">
+      <h2 id="colT">Collection (9/65)</h2>
+      <button type="button" id="bBack1" class="tiny" data-i18n="home">Home</button>
+    </div>
+    <div id="chips" class="chips"></div>
+    <div id="grid"></div>
+  </section>
+
+  <!-- PACK OPENING SCREEN -->
+  <section id="pack" class="scr" hidden>
+    <h2 id="packT" data-i18n="packT">CARD PACK</h2>
+    <div id="packGrid" class="pack-grid"></div>
+    <div id="packInfo"></div>
+    <button type="button" id="bPackAgain" class="pack" hidden>Open Next Pack</button>
+    <button type="button" id="bPackDone" class="alt" data-i18n="done">Done</button>
+  </section>
+
+  <!-- ACHIEVEMENTS SCREEN -->
+  <section id="ach" class="scr" hidden>
+    <div class="col-head">
+      <h2 id="achT">Achievements (0/13)</h2>
+      <button type="button" id="bBack3" class="tiny" data-i18n="home">Home</button>
+    </div>
+    <div id="achList" class="ach-list"></div>
+  </section>
+
+  <nav id="botnav" aria-label="App navigation">
+    <button type="button" data-nav="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span data-i18n="navHome">Home</span></button>
+    <button type="button" data-nav="col"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="12" height="17" rx="2"/><path d="M8 7h4M19 7v13H8"/></svg><span data-i18n="navCol">Cards</span></button>
+    <button type="button" data-nav="ach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg><span data-i18n="navAch">Awards</span></button>
+    <button type="button" data-nav="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span data-i18n="navSet">Settings</span></button>
+  </nav>
+
+  <!-- RULES MODAL OVERLAY (Works over Home, Lobby, or Battle) -->
+  <div id="howModal" class="drawer-bg center-modal" hidden>
+    <div class="panel modal-card rules-card">
+      <div class="drawer-head">
+        <span data-i18n="howTitle">HOW TO PLAY</span>
+        <button type="button" id="bBack2" class="tiny" data-i18n="close">Close</button>
+      </div>
+      <div id="howTxt" class="txt rules-scroll"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsSheet" class="drawer-bg center-modal" hidden>
+    <div class="panel modal-card">
+      <div class="drawer-head">
+        <span data-i18n="settingsTitle">SETTINGS</span>
+        <button type="button" id="settingsClose" class="tiny" data-i18n="close">Close</button>
+      </div>
+
+      <div class="set-group">
+        <label class="set-lbl" data-i18n="langLabel">Language</label>
+        <div class="seg-row">
+          <button type="button" id="setLangEn" class="seg-btn">English</button>
+          <button type="button" id="setLangTa" class="seg-btn">தமிழ்</button>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <label class="set-lbl" data-i18n="themeLabel">Theme</label>
+        <div class="seg-row">
+          <button type="button" id="setThemeDark" class="seg-btn" data-i18n="themeDark">Dark</button>
+          <button type="button" id="setThemeLight" class="seg-btn" data-i18n="themeLight">Light</button>
+          <button type="button" id="setThemeGold" class="seg-btn">
+            <svg id="goldLockIc" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span data-i18n="themeGold">Thalaivar Gold</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <label class="set-lbl" data-i18n="soundLabel">Sound Effects</label>
+        <div class="seg-row">
+          <button type="button" id="setSoundOn" class="seg-btn" data-i18n="soundOn">On</button>
+          <button type="button" id="setSoundOff" class="seg-btn" data-i18n="soundOff">Off</button>
+        </div>
+      </div>
+
+      <button type="button" id="setResetCache" class="alt" data-i18n="refreshCache">Refresh App Cache</button>
+    </div>
+  </div>
+
+  <!-- CARD VIEWER MODAL -->
+  <div id="cardView" class="drawer-bg center-modal" hidden>
+    <div class="panel modal-card cv-card">
+      <div id="cardViewBox" class="slot cv-slot"></div>
+      <div id="cardViewAb" class="txt cv-ab"></div>
+      <button type="button" id="cardViewClose" class="primary" data-i18n="close">Close</button>
+    </div>
+  </div>
+
+  <!-- QUICK CHAT DRAWER -->
+  <div id="chatDrawer" class="drawer-bg" hidden>
+    <div class="drawer">
+      <div class="drawer-head">
+        <span>QUICK CHAT</span>
+        <button type="button" id="chatClose" class="tiny" data-i18n="close">Close</button>
+      </div>
+      <div id="chatLog" class="chat-log"></div>
+      <div id="chatPhrases" class="chat-phrases"></div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatIn" maxlength="60" placeholder="Send message...">
+        <button type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PWA INSTALL SHEET (iOS Safari + Android/Desktop) -->
+  <div id="pwaSheet" class="drawer-bg center-modal" hidden>
+    <div class="panel modal-card pwa-card">
+      <div class="drawer-head">
+        <span id="pwaTitle">INSTALL SUPERSTAR APP</span>
+        <button type="button" id="pwaClose" class="tiny" data-i18n="close">Close</button>
+      </div>
+      <div id="pwaChecks" class="pwa-checks"></div>
+      <div id="pwaSteps" class="txt"></div>
+      <button type="button" id="pwaCopyLink" class="primary" hidden data-i18n="copyLink">Copy App Link</button>
+      <a id="pwaChromeLink" class="btn-link" href="#" hidden>Open in Chrome</a>
+      <button type="button" id="pwaReset" class="alt" data-i18n="refreshCache">Refresh App Cache</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="./cards.js"></script>
+  <script src="./i18n.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
